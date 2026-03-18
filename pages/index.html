@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Pedidos</title>
+</head>
+<body>
+
+<h1>Registro de Pedidos</h1>
+
+<input type="number" id="id_cliente" placeholder="ID del Cliente" min="1">
+<input type="text" id="items" placeholder="IDs de items separados por comas">
+<input type="date" id="fecha">
+<input type="number" id="total" placeholder="Total" min="1">
+
+<button onclick="crearPedido()">Crear Pedido</button>
+
+<h2>Lista de pedidos</h2>
+<button onclick="obtenerPedidos()">Cargar Pedidos</button>
+
+<ul id="lista"></ul>
+
+<script>
+const URL = "http://localhost:3001/api/pedido";
+
+// Crear pedido
+async function crearPedido() {
+  const id_cliente = Number(document.getElementById("id_cliente").value);
+  const items = document.getElementById("items").value
+  .split(",")                
+  .map(i => Number(i.trim()))
+  .filter(i => i > 0);       
+
+if (items.length === 0) {
+alert("Debe ingresar al menos un item válido");
+return;
+}
+  const fecha = document.getElementById("fecha").value;
+  const total = Number(document.getElementById("total").value);
+
+  // Validaciones
+  if (!id_cliente || id_cliente <= 0) {
+    alert("ID del cliente debe ser un número positivo");
+    return;
+  }
+  if (!items.length) {
+    alert("Debe ingresar al menos un item válido");
+    return;
+  }
+  if (!fecha) {
+    alert("Debe ingresar una fecha");
+    return;
+  }
+  if (!total || total <= 0) {
+    alert("Total debe ser un número positivo");
+    return;
+  }
+
+  try {
+    const res = await fetch(URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id_cliente, items, fecha, total })
+    });
+
+    if (res.status === 201) {
+      alert("Pedido creado correctamente");
+      // Limpiar campos
+      document.getElementById("id_cliente").value = "";
+      document.getElementById("items").value = "";
+      document.getElementById("fecha").value = "";
+      document.getElementById("total").value = "";
+      // Recargar lista
+      obtenerPedidos();
+    } else {
+      const data = await res.json();
+      alert("Error: " + data.message);
+    }
+  } catch (err) {
+    alert("Error al crear pedido. Revisa que el backend esté corriendo.");
+    console.error(err);
+  }
+}
+
+// Obtener pedidos
+async function obtenerPedidos() {
+  try {
+    const res = await fetch(URL);
+    const data = await res.json();
+    const lista = document.getElementById("lista");
+    lista.innerHTML = "";
+
+    data.pedidos.forEach(p => {
+      const li = document.createElement("li");
+      li.textContent = `Pedido ${p.id} - Cliente: ${p.id_cliente} - Items: ${p.items.join(", ")} - Fecha: ${p.fecha} - Total: $${p.total}`;
+      lista.appendChild(li);
+    });
+  } catch (err) {
+    alert("Error al obtener pedidos. Revisa que el backend esté corriendo.");
+    console.error(err);
+  }
+}
+
+// Cargar pedidos al inicio
+window.onload = obtenerPedidos;
+</script>
+
+</body>
+</html>
